@@ -114,6 +114,23 @@ button:disabled{opacity:.55;cursor:wait}
 .vc button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ll{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .ll a{font-weight:500;word-break:break-all}.ll span{word-break:break-all}
+.olist{border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ohead,.orow{display:grid;grid-template-columns:88px minmax(140px,1.2fr) minmax(150px,1.5fr) minmax(120px,1.2fr) 40px 125px 74px 74px 96px 118px;gap:10px;align-items:center;padding:10px 14px}
+.ohead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,58px));z-index:6;background:var(--card);border-bottom:1px solid var(--line);border-radius:16px 16px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)}
+.orow{border-bottom:1px solid var(--line);transition:background .2s}
+.orow:hover{background:#f1e6d0}
+.orow:last-child{border-bottom:0;border-radius:0 0 16px 16px}
+.oc{min-width:0;word-break:break-word}
+.oc.pers{max-width:none;font-size:13px}
+.oc.tr{font-size:13px}
+.oc.d{font-weight:500}
+.oc.ac{display:flex;gap:6px;justify-content:flex-end}
+.nm{position:relative;display:flex;gap:4px;align-items:flex-start}
+.inf.sup{width:16px;height:16px;font-size:10px;margin-top:-3px;flex:none}
+.opop{display:none;position:absolute;left:0;top:100%;z-index:20;min-width:240px;background:#fffaf0;border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 12px 28px -12px rgba(20,33,61,.5);font-size:13px;font-weight:400}
+.inf.sup:hover+.opop,.opop:hover,.opop.show{display:block}
+.pl{display:flex;justify-content:space-between;gap:14px;padding:3px 0}
+@media(max-width:1200px){.ohead{display:none}.orow{grid-template-columns:1fr 1fr;gap:12px 14px;padding:14px}.oc::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin-bottom:2px}.oc.k{grid-column:1/-1;order:-2}.oc.d{order:-1}.oc.k::before,.oc.ac::before{display:none}.oc.ac{grid-column:1/-1;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -372,8 +389,9 @@ const TABS=[['profile','Moj profil','profile'],['orders','Narudžbe','orders'],[
 let view='profile',q='',mon='',cust='';
 
 function nav(){$('#nav').innerHTML=TABS.map(t=>`<button class="${t[0]===view||(view==='kupac'&&t[0]==='kupci')?'on':''}" data-v="${t[0]}">${ic(t[2])}${t[1]}</button>`).join('')}
+function navH(){const n=$('#nav');if(n&&n.offsetHeight)document.documentElement.style.setProperty('--navh',n.offsetHeight+'px')}
 function render(na){
- nav();
+ nav();navH();
  const v={profile:vProfile,orders:vOrders,kupci:vKupci,oprema:vOprema,kupac:vKupac,pers:vPers,katalog:vKatalog}[view]();
  $('#app').innerHTML=`<div class="view" ${na?'style="animation:none"':''}>${v}</div>`;
  document.querySelectorAll('.cnt').forEach(el=>{
@@ -414,10 +432,19 @@ function vOrders(){
  const rows=S.orders.filter(o=>inMon(o)&&(!q||[o.customer,o.cat,o.desc,o.pers,o.track].join(' ').toLowerCase().includes(q.toLowerCase())));
  const ch=(o,k)=>`<button class="chip ${o[k]?'y':'n'}" data-act="tg" data-id="${o.id}" data-k="${k}">${o[k]?'DA':'NE'}</button>`;
  const dash='<span class="mute">—</span>';
+ const tl=(n,v)=>`${eur(v)}${n>1?` × ${n} = <b>${eur(v*n)}</b>`:''}`;
+ const row=o=>{const p=profit(o),th=(o.imgs||[]).filter(pic).map(s=>`<img class="th" src="${pic(s)}" alt="" data-act="zoom">`).join('');
+  return `<div class="orow"><div class="oc d" data-l="Datum">${fd(o.date)||dash}</div>
+  <div class="oc k" data-l="Kupac"><div class="nm"><b>${esc(o.customer)}</b><button class="inf sup" data-act="oinfo" title="Cijene i profit">i</button><div class="opop"><div class="pl"><span>Dogovorena</span><span>${tl(o.qty,o.price)}</span></div><div class="pl"><span>Nabavna</span><span>${has(o.cost)?tl(o.qty,o.cost):'—'}</span></div><div class="pl"><span>Profit</span><b class="${p==null?'mute':p>=0?'pos':'neg'}">${p==null?'—':eur(p)}</b></div></div></div></div>
+  <div class="oc" data-l="Proizvod / opis"><div class="pc">${th}<span><span class="mute" style="font-size:12px">${esc(o.cat)}</span>${o.desc?'<br>'+esc(o.desc):''}</span></div></div>
+  <div class="oc pers" data-l="Personalizacija">${esc(o.pers)||dash}</div>
+  <div class="oc" data-l="Kol.">${o.qty}</div>
+  <div class="oc tr" data-l="Praćenje">${esc(o.track)||dash}</div>
+  <div class="oc" data-l="Isporučeno">${ch(o,'delivered')}</div><div class="oc" data-l="Plaćeno">${ch(o,'paid')}</div><div class="oc" data-l="Dobavljač plaćen">${ch(o,'spaid')}</div>
+  <div class="oc ac"><button class="btn sm" data-act="edit" data-id="${o.id}">Uredi</button><button class="btn g sm" data-act="del" data-id="${o.id}">✕</button></div></div>`};
  return `<h2>Narudžbe</h2><div class="tools"><input id="q" placeholder="Pretraži kupca, dres, broj za praćenje…" value="${esc(q)}">${monSel()}<button class="btn g sm" data-act="autoimg">Poveži iste dresove</button></div>
- <div class="wrap"><table><thead><tr><th>Datum</th><th>Kupac</th><th>Proizvod</th><th>Slika / opis</th><th>Personalizacija</th><th class="r">Kol.</th><th class="r">Dogovorena</th><th class="r">Nabavna</th><th class="r">Profit</th><th>Praćenje</th><th>Isporučeno</th><th>Plaćeno</th><th>Dobavljač plaćen</th><th></th></tr></thead><tbody>
- ${rows.length?rows.map(o=>{const p=profit(o);return `<tr><td>${fd(o.date)||dash}</td><td><b>${esc(o.customer)}</b></td><td>${esc(o.cat)}</td><td><div class="pc">${(o.imgs||[]).filter(pic).map(s=>`<img class="th" src="${pic(s)}" alt="" data-act="zoom">`).join('')}<span>${esc(o.desc)||((o.imgs||[]).length?'':dash)}</span></div></td><td class="pers">${esc(o.pers)||dash}</td><td class="r">${o.qty}</td><td class="r">${eur(o.price)}</td><td class="r">${has(o.cost)?eur(o.cost):dash}</td><td class="r ${p==null?'mute':p>=0?'pos':'neg'}">${p==null?'—':eur(p)}</td><td>${esc(o.track)||dash}</td><td>${ch(o,'delivered')}</td><td>${ch(o,'paid')}</td><td>${ch(o,'spaid')}</td><td style="white-space:nowrap"><button class="btn g sm" data-act="edit" data-id="${o.id}">Uredi</button> <button class="btn g sm" data-act="del" data-id="${o.id}">✕</button></td></tr>`}).join(''):`<tr><td colspan="14" class="empty">Nema narudžbi.</td></tr>`}
- </tbody></table></div>`;
+ <div class="olist"><div class="ohead"><div>Datum</div><div>Kupac</div><div>Proizvod / opis</div><div>Personalizacija</div><div>Kol.</div><div>Praćenje</div><div>Isporučeno</div><div>Plaćeno</div><div>Dobavljač plaćen</div><div></div></div>
+ ${rows.length?rows.map(row).join(''):'<div class="empty">Nema narudžbi.</div>'}</div>`;
 }
 
 function group(keyf,f){const m={};S.orders.filter(f||(()=>true)).forEach(o=>{const k=keyf(o)||'—';(m[k]=m[k]||[]).push(o)});return Object.entries(m)}
@@ -533,7 +560,7 @@ function saveOrder(id,next){
  else{batch=0;$('#dlg').close();render(1)}
 }
 document.addEventListener('click',e=>{
- const bb=$('#bub');if(bb&&!e.target.closest('#bub,.inf'))bb.classList.remove('show');const t=e.target.closest('[data-v],[data-act]');if(!t)return;
+ const bb=$('#bub');if(bb&&!e.target.closest('#bub,.inf'))bb.classList.remove('show');if(!e.target.closest('.opop,.sup'))document.querySelectorAll('.opop.show').forEach(x=>x.classList.remove('show'));const t=e.target.closest('[data-v],[data-act]');if(!t)return;
  const a=t.dataset.act,id=+t.dataset.id;
  if(t.dataset.v){e.preventDefault();view=t.dataset.v;if(view!=='orders')q='';render();return}
  if(a==='new')openForm();
@@ -544,6 +571,7 @@ document.addEventListener('click',e=>{
  else if(a==='prof'){e.preventDefault();cust=t.dataset.k;view='kupac';render();window.scrollTo(0,0)}
  else if(a==='debt'){$('#bub').classList.toggle('show')}
  else if(a==='autoimg'){const n=autoImg();gc();save();render(1);toast(n?'Slike su dodane na '+n+' narudžbi.':'Nema novih podudaranja.')}
+ else if(a==='oinfo'){const pp=t.parentNode.querySelector('.opop'),was=pp.classList.contains('show');document.querySelectorAll('.opop.show').forEach(x=>x.classList.remove('show'));if(!was)pp.classList.add('show')}
  else if(a==='back'){view='kupci';render()}
  else if(a==='acc')acct();
  else if(a==='amode'){authMode=t.dataset.m;authMsg=null;authPaint()}
