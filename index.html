@@ -108,6 +108,12 @@ body.locked header,body.locked nav,body.locked main{display:none}
 .tabs button.on{background:var(--ink);color:var(--bg)}
 .amsg{min-height:20px;font-size:14px;width:100%;text-align:left}.amsg.err{color:var(--no)}.amsg.ok{color:var(--ok)}
 button:disabled{opacity:.55;cursor:wait}
+.vc{display:flex;gap:6px;flex-wrap:wrap}
+.vc button{border:1px solid var(--line);background:#fffaf0;color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer;transition:.2s}
+.vc button:hover{transform:translateY(-1px)}
+.vc button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ll{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
+.ll a{font-weight:500;word-break:break-all}.ll span{word-break:break-all}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -248,7 +254,7 @@ async function start(){
   chip();render();
   sb.from('profiles').select('username').eq('id',SES.user.id).maybeSingle().then(r=>{if(r&&r.data&&r.data.username){UNAME=r.data.username;chip()}},()=>{});
  }catch(e){SES=null;authMsg={m:'Podaci se ne mogu učitati: '+errHr(e)+' Osvježi stranicu ili se ponovno prijavi.',t:'err'};showAuth()}}
-function onOut(){clearTimeout(tm);SES=null;dirty=false;busy=false;S={orders:[],links:[],pics:{}};synced={};UNAME='';LOCALINFO=null;
+function onOut(){clearTimeout(tm);SES=null;dirty=false;busy=false;S={orders:[],links:[],pics:{}};synced={};UNAME='';LOCALINFO=null;lk={cat:'Katalog',name:'',v:VC[0],dr:{}};
  const d=$('#dlg');if(d&&d.open)d.close();chip();$('#app').innerHTML='';showAuth()}
 async function logout(){clearTimeout(tm);if(dirty||busy){while(busy)await sleep(150);await flush();if(dirty){toast('Neke promjene nisu spremljene, odjava je zaustavljena.');return}}
  await sb.auth.signOut()}
@@ -442,10 +448,35 @@ function vPers(){
  const a=S.orders.filter(o=>o.pers||o.desc);
  return `<h2>Personalizacija</h2><div class="wrap"><table style="min-width:620px"><thead><tr><th>Kupac</th><th>Opis</th><th>Veličina / ime / broj</th><th class="r">Kol.</th></tr></thead><tbody>${a.length?a.map(o=>`<tr><td><b>${esc(o.customer)}</b></td><td>${esc(o.desc)||'—'}</td><td class="pers">${esc(o.pers)||'—'}</td><td class="r">${o.qty}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nema unosa.</td></tr>'}</tbody></table></div>`;
 }
+const VC=['Player verzija','Fan verzija','Retro verzija','NBA dresovi','Trening / ostala oprema'];
+let lk={cat:'Katalog',name:'',v:VC[0],dr:{}};
+function lkSync(){const n=$('#ln'),t=$('#lu');if(n)lk.name=n.value;if(t)lk.dr[lk.cat==='Kontakt'?'':lk.v]=t.value}
+function shortUrl(u){try{const x=new URL(u);return (x.host+x.pathname+x.search).replace(/\/$/,'').slice(0,60)}catch(e){return String(u).slice(0,60)}}
+function parseLinks(txt){const out=[];String(txt||'').split(/[\r\n]+/).forEach(line=>{line=line.trim();if(!line)return;const m=line.match(/https?:\/\/[^\s,;]+/gi);if(m)m.forEach(u=>out.push(u));else if(!/\s/.test(line)&&/^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(line))out.push('https://'+line);else out.push(line)});return [...new Set(out)]}
+function addLinks(){
+ lkSync();const name=lk.name.trim();
+ if(!name){toast('Upiši naziv / ime dobavljača ili kontakta.');const n=$('#ln');if(n)n.focus();return}
+ const keys=lk.cat==='Kontakt'?['']:VC;let n=0,dup=0;
+ keys.forEach(vk=>{parseLinks(lk.dr[vk]).forEach(u=>{
+  if(S.links.some(l=>(l.cat||'Katalog')===lk.cat&&(l.name||'').trim().toLowerCase()===name.toLowerCase()&&(l.vcat||'')===vk&&l.url===u)){dup++;return}
+  S.links.push({cat:lk.cat,name,vcat:vk,url:u});n++})});
+ if(!n){toast(dup?'Ti linkovi već postoje.':'Zalijepi barem jedan link.');return}
+ lk.dr={};save();render(1);toast('Dodano linkova: '+n+(dup?' (duplikata preskočeno: '+dup+')':''))}
 function vKatalog(){
- const sec=(cat,title)=>{const a=S.links.map((l,i)=>({...l,i})).filter(l=>(l.cat||'Katalog')===cat);
-  return `<h3>${title}</h3><div class="grid">${a.length?a.map(l=>{const ok=/^https?:\/\//i.test(l.url);return `<div class="card lk">${ok?`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(l.name||l.url)}</a>`:`<b>${esc(l.name)}</b>`}<div class="u">${esc(l.url)}</div><div><button class="btn g sm" data-act="dellink" data-id="${l.i}">Ukloni</button></div></div>`}).join(''):'<div class="mute">Još ništa nije dodano.</div>'}</div>`};
- return `<h2>Katalog linkova</h2><div class="card"><div class="f"><div><label>Kategorija</label><select id="lc"><option>Katalog</option><option>Kontakt</option></select></div><div><label>Naziv / ime dobavljača</label><input id="ln" placeholder="npr. Hrvatska 2026 ili Dobavljač 1"></div><div class="w"><label>Link (katalog ili kontakt)</label><input id="lu" placeholder="https://…"></div></div><div class="row"><button class="btn" data-act="addlink">Dodaj</button>${S.links.some(l=>/^https?:/i.test(l.url)&&(l.cat||'Katalog')==='Katalog')?'<button class="btn g" data-act="openall">Otvori sve kataloge</button>':''}</div></div>
+ const kon=lk.cat==='Kontakt',key=kon?'':lk.v,cnt=k=>parseLinks(lk.dr[k]).length;
+ const names=[...new Set(S.links.map(l=>(l.name||'').trim()).filter(Boolean))];
+ const sec=(cat,title)=>{const ls=S.links.map((l,i)=>({...l,i})).filter(l=>(l.cat||'Katalog')===cat),g={};
+  ls.forEach(l=>{const nm=(l.name||'Bez naziva').trim(),k=nm.toLowerCase();(g[k]=g[k]||{name:nm,items:[]}).items.push(l)});
+  const cards=Object.values(g).map(c=>{const bv={};c.items.forEach(l=>{(bv[l.vcat||'']=bv[l.vcat||'']||[]).push(l)});
+   const ord=a=>VC.indexOf(a)<0?99:VC.indexOf(a),keys=Object.keys(bv).sort((a,b)=>ord(a)-ord(b));
+   return `<div class="card lk"><b style="font-size:16px">${esc(c.name)}</b>${keys.map(vk=>`<div>${vk?`<div class="mute" style="font-size:12px;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 2px">${esc(vk)}</div>`:''}${bv[vk].map(l=>`<div class="ll">${/^https?:\/\//i.test(l.url)?`<a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(shortUrl(l.url))}</a>`:`<span>${esc(l.url)}</span>`}<button class="btn g sm" data-act="dellink" data-id="${l.i}" title="Ukloni">✕</button></div>`).join('')}</div>`).join('')}<div class="row" style="justify-content:flex-start;margin-top:8px"><button class="btn g sm" data-act="lkadd" data-c="${esc(cat)}" data-n="${esc(c.name)}">+ Dodaj link</button><button class="btn g sm" data-act="lkopen" data-c="${esc(cat)}" data-n="${esc(c.name)}">Otvori sve</button></div></div>`}).join('');
+  return `<h3>${title}</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">${cards||'<div class="mute">Još ništa nije dodano.</div>'}</div>`};
+ return `<h2>Katalog linkova</h2><div class="card"><div class="f">
+ <div><label>Kategorija</label><select id="lc"><option ${kon?'':'selected'}>Katalog</option><option ${kon?'selected':''}>Kontakt</option></select></div>
+ <div><label>Naziv / ime dobavljača / ime kontakta</label><input id="ln" list="ln_l" autocomplete="off" value="${esc(lk.name)}" placeholder="npr. Dobavljač 1"><datalist id="ln_l">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></div>
+ ${kon?'':`<div class="w"><label>Kategorija proizvoda (odaberi, pa zalijepi linkove)</label><div class="vc">${VC.map(v=>`<button class="${v===lk.v?'on':''}" data-act="lkv" data-x="${esc(v)}">${esc(v)}${cnt(v)?` (${cnt(v)})`:''}</button>`).join('')}</div></div>`}
+ <div class="w"><label>${kon?'Linkovi / kontakti':`Linkovi za: <b>${esc(lk.v)}</b>`} (možeš zalijepiti više njih, svaki u novi redak)</label><textarea id="lu" rows="5" placeholder="https://…&#10;https://…">${esc(lk.dr[key]||'')}</textarea></div></div>
+ <div class="row"><button class="btn" data-act="addlink">Dodaj</button>${S.links.some(l=>/^https?:/i.test(l.url)&&(l.cat||'Katalog')==='Katalog')?'<button class="btn g" data-act="openall">Otvori sve kataloge</button>':''}</div></div>
  ${sec('Kontakt','Kontakt')}${sec('Katalog','Katalog')}`;
 }
 
@@ -530,15 +561,18 @@ document.addEventListener('click',e=>{
  else if(a==='del'){if(t.dataset.c){S.orders=S.orders.filter(o=>o.id!==id);gc();save();render(1)}else{t.dataset.c=1;t.textContent='Sigurno?';setTimeout(()=>{t.dataset.c='';t.textContent='✕'},2500)}}
  else if(a==='tg'){const o=S.orders.find(o=>o.id===id);o[t.dataset.k]=!o[t.dataset.k];save();render(1)}
  else if(a==='filt'){q=t.dataset.k;view='orders';render()}
- else if(a==='addlink'){let u=$('#lu').value.trim();if(!u)return;if(!/^[a-z]+:\/\//i.test(u)&&!/\s/.test(u)&&/^[\w-]+(\.[\w-]+)+/.test(u))u='https://'+u;S.links.push({cat:$('#lc').value,name:$('#ln').value.trim(),url:u});save();render(1)}
- else if(a==='dellink'){S.links.splice(id,1);save();render(1)}
+ else if(a==='addlink')addLinks();
+ else if(a==='dellink'){if(t.dataset.c){S.links.splice(id,1);save();render(1)}else{t.dataset.c=1;t.textContent='Sigurno?';setTimeout(()=>{t.dataset.c='';t.textContent='✕'},2500)}}
+ else if(a==='lkv'){lkSync();lk.v=t.dataset.x;render(1);const u=$('#lu');if(u)u.focus()}
+ else if(a==='lkadd'){lkSync();lk.cat=t.dataset.c;lk.name=t.dataset.n;render(1);window.scrollTo(0,0);const u=$('#lu');if(u)u.focus()}
+ else if(a==='lkopen'){S.links.filter(l=>(l.cat||'Katalog')===t.dataset.c&&(l.name||'Bez naziva').trim()===t.dataset.n&&/^https?:\/\//i.test(l.url)).forEach(l=>window.open(l.url,'_blank','noopener'))}
  else if(a==='openall'){S.links.filter(l=>(l.cat||'Katalog')==='Katalog'&&/^https?:\/\//i.test(l.url)).forEach(l=>window.open(l.url,'_blank','noopener'))}
  else if(a==='backup')backup();
  else if(a==='cp'){const b=$('#bk');b.select();try{navigator.clipboard.writeText(b.value)}catch(x){document.execCommand('copy')}$('#bm').textContent='Kopirano.'}
  else if(a==='restore')restoreBackup(t);
 });
-document.addEventListener('change',async e=>{if(e.target.id==='mon'){mon=e.target.value;render(1);return}if(e.target.id==='f_img'&&e.target.files.length){await addImgs([...e.target.files],$('#f_bg').checked);e.target.value=''}});
-document.addEventListener('input',e=>{if(e.target.id==='f_customer'){sug();return}if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;render(1);const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener('change',async e=>{if(e.target.id==='lc'){lkSync();lk.cat=e.target.value;render(1);return}if(e.target.id==='mon'){mon=e.target.value;render(1);return}if(e.target.id==='f_img'&&e.target.files.length){await addImgs([...e.target.files],$('#f_bg').checked);e.target.value=''}});
+document.addEventListener('input',e=>{if(e.target.id==='f_customer'){sug();return}if(e.target.id==='ln'||e.target.id==='lu'){lkSync();return}if(e.target.id==='q'){q=e.target.value;const p=e.target.selectionStart;render(1);const n=$('#q');n.focus();n.setSelectionRange(p,p)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.closest('#gate'))authSubmit()});
 boot();
 </script>
