@@ -12,6 +12,38 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
 <style>
+/* PROŠIRENI CINEMATIC BANNERI */
+
+.sport-banner {
+    height: clamp(300px, 38vw, 480px);
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #14213d;
+}
+
+/* Fotografija na ekranu za prijavu */
+
+#gate::before {
+    background-size: contain;
+    background-position: center;
+}
+
+/* Mobilni prikaz */
+
+@media (max-width: 768px) {
+    .sport-banner {
+        height: auto;
+        aspect-ratio: 3 / 2;
+        background-size: contain;
+        border-radius: 14px;
+    }
+
+    #gate::before {
+        aspect-ratio: 3 / 2;
+        background-size: contain;
+    }
+}
   
 :root{--bg:#f3ead9;--card:#faf4e8;--ink:#14213d;--mute:#5d6783;--line:#ddd0b6;--ok:#2f6b4f;--no:#9a4a3a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
