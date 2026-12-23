@@ -13,152 +13,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
 <style>
   
-/* ===== MODERN SPORTS DESIGN ===== */
-
-:root {
-    --bg: #f1f5f9;
-    --card: #ffffff;
-    --ink: #14213d;
-    --mute: #64748b;
-    --line: #dce3ec;
-    --ok: #2f6b4f;
-    --no: #9a4a3a;
-}
-
-/* Uklanjanje stare pozadine */
-body::before {
-    display: none;
-}
-
-body {
-    background: var(--bg);
-}
-
-/* Zaglavlje */
-header {
-    background: #14213d;
-    color: #ffffff;
-    padding: 20px;
-    border-radius: 0;
-}
-
-header h1 small {
-    color: #b1bfd4;
-}
-
-header .big {
-    background: #ffffff;
-    color: #14213d;
-}
-
-/* Navigacija */
-nav {
-    background: #14213d;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-
-nav button {
-    color: #ffffff;
-}
-
-nav button.on,
-nav button:hover {
-    background: #304568;
-    color: #ffffff;
-}
-
-/* Kartice */
-.card:not(.g):not(.r):not(.y) {
-    background: #ffffff;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-
-.card {
-    border-radius: 16px;
-    box-shadow: 0 4px 15px rgba(20,33,61,.05);
-}
-
-/* Polja i tablice */
-input, select, textarea {
-    background: #ffffff;
-}
-
-.wrap {
-    background: #ffffff;
-}
-
-tbody tr:hover {
-    background: #edf2f8;
-}
-
-/* Mobilni prikaz */
-@media (max-width: 768px) {
-    header {
-        padding: 16px;
-    }
-
-    main {
-        padding: 12px 14px 60px;
-    }
-
-    nav {
-        padding: 10px 14px;
-    }
-}
-
-  /* CINEMATIC BACKGROUND */
-
-body {
-    position: relative;
-    isolation: isolate;
-    min-height: 100vh;
-}
-
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    background-image: url("./background.png");
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
-    opacity: 0.15;
-    z-index: -1;
-    pointer-events: none;
-}
-
-/* Kartice */
-
-.card:not(.g):not(.r):not(.y) {
-    background: rgba(250, 244, 232, 0.95);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
-
-/* Navigacija */
-
-nav {
-    background: rgba(243, 234, 217, 0.95);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-/* Tablice */
-
-.wrap {
-    background: var(--card);
-}
-
-/* Prilagodba za mobitel */
-
-@media (max-width: 768px) {
-    body::before {
-        background-position: center center;
-        opacity: 0.10;
-    }
-}
 :root{--bg:#f3ead9;--card:#faf4e8;--ink:#14213d;--mute:#5d6783;--line:#ddd0b6;--ok:#2f6b4f;--no:#9a4a3a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*:before,*:after{box-sizing:inherit}
@@ -282,6 +136,93 @@ button:disabled{opacity:.55;cursor:wait}
 .pl{display:flex;justify-content:space-between;gap:14px;padding:3px 0}
 @media(max-width:1200px){.ohead{display:none}.orow{grid-template-columns:1fr 1fr;gap:12px 14px;padding:14px}.oc::before{content:attr(data-l);display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);margin-bottom:2px}.oc.k{grid-column:1/-1;order:-2}.oc.d{order:-1}.oc.k::before,.oc.ac::before{display:none}.oc.ac{grid-column:1/-1;justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== MOJE NARUDŽBE – SPORTS REDESIGN ===== */
+:root {
+  --bg:#f1f5f9; --card:#ffffff; --ink:#14213d;
+  --mute:#52647c; --line:#dce4ee; --ok:#246548; --no:#943e38;
+  background:#14213d;
+}
+body {min-height:100vh;background:var(--bg)}
+header,nav {
+  background:#14213d;color:#fff;max-width:none;
+  padding-left:max(20px,calc((100% - 1160px)/2));
+  padding-right:max(20px,calc((100% - 1160px)/2));
+}
+header {padding-top:18px;padding-bottom:16px;gap:12px}
+header .logo {stroke:#dbe5f4}
+header .logo path {fill:#7796bc}
+header h1 small {color:#b6c7df}
+header .big {background:#fff;color:#14213d;animation:none;box-shadow:none;padding:12px 20px}
+header .acc {background:#223754;color:#fff;border-color:#536984;max-width:40%;overflow-wrap:anywhere;white-space:normal}
+nav {padding-top:8px;padding-bottom:10px;gap:8px;scrollbar-width:none;box-shadow:0 6px 15px #14213d12}
+nav::-webkit-scrollbar {display:none}
+nav button {color:#e1e9f4;border-radius:10px;padding:9px 13px}
+nav button:hover,nav button.on {background:#304b70;color:#fff}
+nav button.on {border-color:#5b7ca5}
+main {padding:20px 20px 60px}
+.sport-banner {
+  height:clamp(150px,18vw,220px);margin:0 0 20px;
+  border-radius:16px;overflow:hidden;
+  background-color:#14213d;background-size:cover;background-repeat:no-repeat;
+  background-position:center 42%;
+  box-shadow:0 8px 26px #14213d16;
+}
+.sport-banner[data-page="profile"] {background-image:linear-gradient(90deg,#09142560,transparent 55%,#09142522),url("./profile.png");background-position:center 37%}
+.sport-banner[data-page="orders"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./orders.png")}
+.sport-banner[data-page="kupci"],.sport-banner[data-page="kupac"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./customers.png")}
+.sport-banner[data-page="oprema"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./equipment.png")}
+.sport-banner[data-page="pers"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./customization.png")}
+.sport-banner[data-page="katalog"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./catalog.png")}
+h2 {letter-spacing:-.6px}
+.card,.wrap,.olist {box-shadow:0 3px 14px #14213d08}
+.card:not(.g):not(.r):not(.y) {background:#fff}
+input,select,textarea,.bub,.opop,.vc button,.th,.gi {background:#fff}
+tbody tr:hover,.orow:hover {background:#eaf1f8}
+.chip.n2 {background:#e2eaf5}
+.prev img {background:#edf2f8}
+dialog {background:#f8fafc;box-shadow:0 20px 70px #0f172a35}
+.btn,.tabs button.on,.vc button.on,.big {color:#fff}
+.btn.g {color:var(--ink)}
+/* Login: separate artwork and readable form */
+#gate {
+  background:#101d33;gap:clamp(20px,4vw,70px);
+  align-items:safe center;justify-content:center;
+  padding:clamp(16px,4vw,56px);
+  padding-top:max(clamp(16px,4vw,56px),env(safe-area-inset-top));
+  padding-bottom:max(clamp(16px,4vw,56px),env(safe-area-inset-bottom));
+}
+#gate::before {
+  content:"";display:block;flex:1 1 540px;max-width:780px;
+  min-width:0;height: min(76vh,660px);
+  background:#203853 url("./login.png") center center/cover no-repeat;
+  border-radius:22px;box-shadow:0 24px 70px #070d1955;
+}
+#gate .gc {
+  flex:0 1 440px;min-width:0;background:#fff;
+  padding:clamp(20px,3vw,34px);border-radius:22px;
+  box-shadow:0 20px 60px #070d1944;gap:12px;
+}
+#gate .logo {animation:none}
+#gate .big {animation:none;box-shadow:none}
+#gate h1 small {margin-top:4px}
+#gate .amsg:empty {display:none}
+@media(max-width:768px) {
+  header {padding:14px;gap:9px}
+  header h1 {font-size:18px}
+  header .logo {width:36px;height:36px}
+  header .acc {font-size:12px}
+  nav {padding:8px 14px;gap:5px}
+  nav button {font-size:13px;padding:9px 11px}
+  main {padding:14px 14px 60px}
+  .sport-banner {height:120px;border-radius:12px;margin-bottom:15px}
+  #gate {flex-direction:column;justify-content:flex-start;align-items:center;gap:14px}
+  #gate::before {flex:none;width:100%;height:auto;aspect-ratio:16/9;max-width:440px;border-radius:16px;background-size:cover}
+  #gate .gc {flex:none;width:100%;max-width:440px;border-radius:16px;padding:20px;gap:10px}
+  #gate .logo {width:44px!important;height:44px!important}
+  #gate input {font-size:16px}
+}
+
 </style>
 </head>
 <body class="locked">
@@ -543,7 +484,7 @@ function navH(){const n=$('#nav');if(n&&n.offsetHeight)document.documentElement.
 function render(na){
  nav();navH();
  const v={profile:vProfile,orders:vOrders,kupci:vKupci,oprema:vOprema,kupac:vKupac,pers:vPers,katalog:vKatalog}[view]();
- $('#app').innerHTML=`<div class="view" ${na?'style="animation:none"':''}>${v}</div>`;
+ $('#app').innerHTML=`<div class="sport-banner" data-page="${view}" aria-hidden="true"></div><div class="view" ${na?'style="animation:none"':''}>${v}</div>`;
  document.querySelectorAll('.cnt').forEach(el=>{
   const to=+el.dataset.to,m=el.dataset.m==='1',t0=performance.now();
   (function f(t){const p=Math.min(1,(t-t0)/700),e=1-Math.pow(1-p,3);el.textContent=m?eur(to*e):Math.round(to*e);if(p<1)requestAnimationFrame(f)})(t0);
