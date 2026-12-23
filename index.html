@@ -12,6 +12,102 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
 <style>
+  
+/* ===== MODERN SPORTS DESIGN ===== */
+
+:root {
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --ink: #14213d;
+    --mute: #64748b;
+    --line: #dce3ec;
+    --ok: #2f6b4f;
+    --no: #9a4a3a;
+}
+
+/* Uklanjanje stare pozadine */
+body::before {
+    display: none;
+}
+
+body {
+    background: var(--bg);
+}
+
+/* Zaglavlje */
+header {
+    background: #14213d;
+    color: #ffffff;
+    padding: 20px;
+    border-radius: 0;
+}
+
+header h1 small {
+    color: #b1bfd4;
+}
+
+header .big {
+    background: #ffffff;
+    color: #14213d;
+}
+
+/* Navigacija */
+nav {
+    background: #14213d;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+nav button {
+    color: #ffffff;
+}
+
+nav button.on,
+nav button:hover {
+    background: #304568;
+    color: #ffffff;
+}
+
+/* Kartice */
+.card:not(.g):not(.r):not(.y) {
+    background: #ffffff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+.card {
+    border-radius: 16px;
+    box-shadow: 0 4px 15px rgba(20,33,61,.05);
+}
+
+/* Polja i tablice */
+input, select, textarea {
+    background: #ffffff;
+}
+
+.wrap {
+    background: #ffffff;
+}
+
+tbody tr:hover {
+    background: #edf2f8;
+}
+
+/* Mobilni prikaz */
+@media (max-width: 768px) {
+    header {
+        padding: 16px;
+    }
+
+    main {
+        padding: 12px 14px 60px;
+    }
+
+    nav {
+        padding: 10px 14px;
+    }
+}
+
   /* CINEMATIC BACKGROUND */
 
 body {
