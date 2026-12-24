@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="Moje narudžbe">
 <meta name="description" content="Prijava i osobna privatna baza (svaki korisnik ima vlastitu evidenciju) za praćenje narudžbi dresova iz Kine: kupci, proizvodi, slike, brojevi za praćenje, plaćanja, profit te katalog linkova i kontakata dobavljača. Bež tema s tamnoplavim slovima, minimalistički izgled, nalik tablici narudžbi ili mini CRM-u.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
 <style>
 :root{--bg:#f3ead9;--card:#faf4e8;--ink:#14213d;--mute:#5d6783;--line:#ddd0b6;--ok:#2f6b4f;--no:#9a4a3a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -271,6 +271,7 @@ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZ
 const BUCKET='app-images',SIGN_TTL=21600;
 let sb=null,SES=null,UNAME='',S={orders:[],links:[],pics:{}},synced={},tm=null,busy=false,again=false,dirty=false,signedAt=0,LOCALINFO=null;
 let authMode='in',authMsg=null,authShown=false;
+let authPending=false,passkeyRegisterPending=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pic=k=>{const p=S.pics&&S.pics[k];return p?(p.data||p.url||''):''};
 const pkey=src=>{for(const k in S.pics){const p=S.pics[k];if(p.data===src||p.url===src)return k}
@@ -359,10 +360,58 @@ function authPaint(){
  ${up?'<div class="w"><label>Ponovi lozinku</label><input id="a_pw2" type="password" autocomplete="new-password"></div>':''}</div>
  <div id="a_msg" class="amsg ${authMsg?authMsg.t:''}">${authMsg?esc(authMsg.m):''}</div>
  <button class="big" data-act="asubmit" style="width:100%;justify-content:center;padding:14px 20px;font-size:16px">${up?'Registriraj se':'Prijavi se'}</button>
+ ${!up&&passkeysAvailable()?'<button type="button" class="btn g" data-act="apasskey" style="width:100%">Prijava putem Face ID-a / passkeya</button>':''}
  <small class="mute">Svaki korisnik ima potpuno odvojenu evidenciju. Podaci su vidljivi samo prijavljenom vlasniku računa.</small></div>`}
 function setMsg(m,t){authMsg={m,t};const e=$('#a_msg');if(e){e.textContent=m;e.className='amsg '+t}}
-function setBusy(b){document.querySelectorAll('#gate button').forEach(x=>x.disabled=b)}
+function setBusy(b){authPending=b;document.querySelectorAll('#gate button').forEach(x=>x.disabled=b)}
+function passkeysAvailable(){
+ return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials &&
+   typeof sb?.auth?.signInWithPasskey==='function' && typeof sb?.auth?.registerPasskey==='function');
+}
+function passkeyError(e){
+ const c=String(e?.code||e?.error_code||''),m=String(e?.message||'');
+ if(c==='passkey_disabled')return 'Passkeys nisu uključeni na Supabase projektu.';
+ if(c==='webauthn_credential_exists')return 'Ovaj passkey već je registriran. Pokušaj prijavu nakon odjave.';
+ if(c==='webauthn_credential_not_found')return 'Passkey nije pronađen. Prijavi se lozinkom i aktiviraj ga u svom računu.';
+ if(c==='webauthn_challenge_expired'||c==='webauthn_challenge_not_found')return 'Zahtjev je istekao. Pokušaj ponovno.';
+ if(e?.name==='NotAllowedError'||e?.name==='AbortError'||/CANCEL|ABORT|NOT_ALLOWED/i.test(c)||/not allowed|timed out|cancelled|aborted/i.test(m))return 'Biometrijska potvrda nije dovršena. Pokušaj ponovno ili koristi lozinku.';
+ return errHr(e);
+}
+async function signInPasskey(){
+ if(authPending||SES)return;
+ if(!passkeysAvailable())return setMsg('Ovaj preglednik ne podržava passkeys. Prijavi se e-mailom i lozinkom.','err');
+ setBusy(true);setMsg('Potvrdi prijavu na svom uređaju…','');
+ try{
+  const {data,error}=await sb.auth.signInWithPasskey();
+  if(error)throw error;
+  if(!data?.session)throw new Error('Prijava nije potvrđena.');
+  setMsg('','');
+ }catch(e){setMsg(passkeyError(e),'err')}
+ finally{setBusy(false)}
+}
+async function registerAccountPasskey(button){
+ if(!SES||passkeyRegisterPending)return;
+ if(!passkeysAvailable())return toast('Ovaj preglednik ne podržava passkeys.');
+ const uid=SES.user.id,d=$('#dlg');
+ const controls=Array.from(d.querySelectorAll('button:not(:disabled)'));
+ passkeyRegisterPending=true;
+ controls.forEach(b=>b.disabled=true);
+ const label=button.textContent;
+ button.textContent='Potvrdi na uređaju…';
+ try{
+  const {data,error}=await sb.auth.registerPasskey();
+  if(error)throw error;
+  if(!data)throw new Error('Passkey nije registriran.');
+  if(SES?.user?.id===uid)toast('Passkey je aktiviran! Sada se možeš odjaviti i prijaviti biometrijom.');
+ }catch(e){toast(passkeyError(e))}
+ finally{
+  passkeyRegisterPending=false;
+  button.textContent=label;
+  controls.forEach(b=>b.disabled=false);
+ }
+}
 async function authSubmit(){
+ if(authPending)return;
  const em=($('#a_mail').value||'').trim(),pw=$('#a_pw').value;
  if(!/^\S+@\S+\.\S+$/.test(em))return setMsg('Upiši ispravan e-mail.','err');
  if(pw.length<6)return setMsg('Lozinka mora imati najmanje 6 znakova.','err');
@@ -390,11 +439,11 @@ async function start(){
  }catch(e){SES=null;authMsg={m:'Podaci se ne mogu učitati: '+errHr(e)+' Osvježi stranicu ili se ponovno prijavi.',t:'err'};showAuth()}}
 function onOut(){clearTimeout(tm);SES=null;dirty=false;busy=false;S={orders:[],links:[],pics:{}};synced={};UNAME='';LOCALINFO=null;lk={cat:'Katalog',name:'',v:VC[0],dr:{}};
  const d=$('#dlg');if(d&&d.open)d.close();chip();$('#app').innerHTML='';showAuth()}
-async function logout(){clearTimeout(tm);if(dirty||busy){while(busy)await sleep(150);await flush();if(dirty){toast('Neke promjene nisu spremljene, odjava je zaustavljena.');return}}
+async function logout(){if(passkeyRegisterPending)return toast('Najprije dovrši aktivaciju passkeya.');clearTimeout(tm);if(dirty||busy){while(busy)await sleep(150);await flush();if(dirty){toast('Neke promjene nisu spremljene, odjava je zaustavljena.');return}}
  await sb.auth.signOut()}
 function acct(){
  const d=$('#dlg'),mg=SES&&localStorage.getItem('dresovi_migrated_'+SES.user.id);
- d.innerHTML=`<h2 style="margin-top:0">Moj račun</h2><p><b>${esc(SES.user.email)}</b>${UNAME?`<br><span class="mute">${esc(UNAME)}</span>`:''}</p><p class="mute" style="font-size:13px">Podaci se spremaju na tvoj račun i nitko drugi ih ne vidi.</p><div class="row" style="justify-content:flex-start"><button class="btn g" data-act="backup">Sigurnosna kopija</button><button class="btn g" data-act="mig">Prijenos starih podataka</button></div><div class="row"><button class="btn g" data-act="close">Zatvori</button><button class="btn" data-act="alogout">Odjava</button></div>`;
+ d.innerHTML=`<h2 style="margin-top:0">Moj račun</h2><p><b>${esc(SES.user.email)}</b>${UNAME?`<br><span class="mute">${esc(UNAME)}</span>`:''}</p><p class="mute" style="font-size:13px">Podaci se spremaju na tvoj račun i nitko drugi ih ne vidi.</p><div class="row" style="justify-content:flex-start"><button class="btn g" data-act="backup">Sigurnosna kopija</button><button class="btn g" data-act="mig">Prijenos starih podataka</button>${passkeysAvailable()?'<button type="button" class="btn g" data-act="aregpasskey">Aktiviraj Face ID / passkey</button>':''}</div><div class="row"><button class="btn g" data-act="close">Zatvori</button><button class="btn" data-act="alogout">Odjava</button></div>`;
  if(!d.open)d.showModal()}
 
 /* ---------- Prijenos starih podataka (localStorage / sigurnosna kopija) ---------- */
@@ -474,7 +523,7 @@ function backup(){
 async function boot(){
  if(!window.supabase)return gateText('Supabase biblioteka se nije učitala. Provjeri internetsku vezu i osvježi stranicu.');
  if(SB_KEY.startsWith('PASTE'))return gateText('Nedostaje javni ključ: u HTML datoteci zamijeni SB_KEY svojim publishable/anon ključem.');
- sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,experimental:{passkey:true}}});
  const hp=new URLSearchParams(location.hash.slice(1)),ed=hp.get('error_description');
  if(ed)authMsg={m:'Poveznica nije valjana ili je istekla: '+ed.replace(/\+/g,' '),t:'err'};
  gateText('Provjera prijave…');
@@ -693,6 +742,8 @@ document.addEventListener('click',e=>{
  else if(a==='acc')acct();
  else if(a==='amode'){authMode=t.dataset.m;authMsg=null;authPaint()}
  else if(a==='asubmit')authSubmit();
+ else if(a==='apasskey')signInPasskey();
+ else if(a==='aregpasskey')registerAccountPasskey(t);
  else if(a==='alogout')logout();
  else if(a==='mig')migDlg();
  else if(a==='mig-local')migrate('local');
