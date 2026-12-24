@@ -12,76 +12,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
 <style>
-/* CINEMATIC SHADOW EFFECTS */
-
-body:not(.locked)::before {
-    background-image:
-        linear-gradient(
-            to bottom,
-            rgba(20,33,61,0.94) 0%,
-            rgba(20,33,61,0.75) 25%,
-            rgba(20,33,61,0.30) 50%,
-            rgba(20,33,61,0.08) 65%,
-            #f1f5f9 100%
-        ),
-        var(--hero);
-}
-
-header {
-    background: rgba(20,33,61,0.55);
-}
-
-header h1 {
-    text-shadow: 0 2px 12px rgba(0,0,0,0.65);
-}
-
-nav {
-    background: rgba(20,33,61,0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
-}
-
-header .big {
-    box-shadow: 0 6px 22px rgba(0,0,0,0.18);
-}
-
-.card, .wrap, .olist {
-    box-shadow: 0 4px 20px rgba(20,33,61,0.06);
-}
-/* PROŠIRENI CINEMATIC BANNERI */
-
-.sport-banner {
-    height: clamp(300px, 38vw, 480px);
-    background-size: contain;
-    background-position: center;
-    background-repeat: no-repeat;
-    background-color: #14213d;
-}
-
-/* Fotografija na ekranu za prijavu */
-
-#gate::before {
-    background-size: contain;
-    background-position: center;
-}
-
-/* Mobilni prikaz */
-
-@media (max-width: 768px) {
-    .sport-banner {
-        height: auto;
-        aspect-ratio: 3 / 2;
-        background-size: contain;
-        border-radius: 14px;
-    }
-
-    #gate::before {
-        aspect-ratio: 3 / 2;
-        background-size: contain;
-    }
-}
-  
 :root{--bg:#f3ead9;--card:#faf4e8;--ink:#14213d;--mute:#5d6783;--line:#ddd0b6;--ok:#2f6b4f;--no:#9a4a3a;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*:before,*:after{box-sizing:inherit}
@@ -229,20 +159,41 @@ nav::-webkit-scrollbar {display:none}
 nav button {color:#e1e9f4;border-radius:10px;padding:9px 13px}
 nav button:hover,nav button.on {background:#304b70;color:#fff}
 nav button.on {border-color:#5b7ca5}
-main {padding:20px 20px 60px}
-.sport-banner {
-  height:clamp(150px,18vw,220px);margin:0 0 20px;
-  border-radius:16px;overflow:hidden;
-  background-color:#14213d;background-size:cover;background-repeat:no-repeat;
-  background-position:center 42%;
-  box-shadow:0 8px 26px #14213d16;
+/* Full-width cinematic artwork: no overlay over the app controls. */
+main#app {max-width:none;width:100%;margin:0;padding:0 0 60px}
+#app > .view {max-width:1200px;margin:0 auto;padding:0 20px;min-width:0}
+header h1 {text-shadow:0 2px 10px rgba(0,0,0,.4)}
+header .big {box-shadow:0 6px 20px rgba(0,0,0,.16)}
+nav {background:#14213d;box-shadow:none}
+.sport-banner[data-page] {
+  --art:none;
+  width:100%;
+  height:clamp(240px,30vw,420px);
+  margin:0 0 8px;
+  border-radius:0;
+  box-shadow:none;
+  overflow:hidden;
+  background-color:#14213d;
+  background-image:
+    linear-gradient(to bottom,
+      #14213d 0%,
+      rgba(20,33,61,.64) 12%,
+      rgba(20,33,61,.16) 32%,
+      rgba(20,33,61,.08) 58%,
+      #f1f5f900 65%,
+      #f1f5f9 100%),
+    var(--art);
+  background-repeat:no-repeat;
+  background-size:100% 100%,cover;
+  background-position:center,center 42%;
+  pointer-events:none;
 }
-.sport-banner[data-page="profile"] {background-image:linear-gradient(90deg,#09142560,transparent 55%,#09142522),url("./profile.png");background-position:center 37%}
-.sport-banner[data-page="orders"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./orders.png")}
-.sport-banner[data-page="kupci"],.sport-banner[data-page="kupac"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./customers.png")}
-.sport-banner[data-page="oprema"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./equipment.png")}
-.sport-banner[data-page="pers"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./customization.png")}
-.sport-banner[data-page="katalog"] {background-image:linear-gradient(90deg,#09142555,transparent),url("./catalog.png")}
+.sport-banner[data-page="profile"] {--art:url("./profile.png");background-position:center,center 37%}
+.sport-banner[data-page="orders"] {--art:url("./orders.png")}
+.sport-banner[data-page="kupci"],.sport-banner[data-page="kupac"] {--art:url("./customers.png")}
+.sport-banner[data-page="oprema"] {--art:url("./equipment.png")}
+.sport-banner[data-page="pers"] {--art:url("./customization.png")}
+.sport-banner[data-page="katalog"] {--art:url("./catalog.png")}
 h2 {letter-spacing:-.6px}
 .card,.wrap,.olist {box-shadow:0 3px 14px #14213d08}
 .card:not(.g):not(.r):not(.y) {background:#fff}
@@ -283,8 +234,14 @@ dialog {background:#f8fafc;box-shadow:0 20px 70px #0f172a35}
   header .acc {font-size:12px}
   nav {padding:8px 14px;gap:5px}
   nav button {font-size:13px;padding:9px 11px}
-  main {padding:14px 14px 60px}
-  .sport-banner {height:120px;border-radius:12px;margin-bottom:15px}
+  #app > .view {padding:0 14px}
+  .sport-banner[data-page] {
+    height:auto;
+    aspect-ratio:16 / 9;
+    min-height:0;
+    margin-bottom:0;
+    background-position:center,center;
+  }
   #gate {flex-direction:column;justify-content:flex-start;align-items:center;gap:14px}
   #gate::before {flex:none;width:100%;height:auto;aspect-ratio:16/9;max-width:440px;border-radius:16px;background-size:cover}
   #gate .gc {flex:none;width:100%;max-width:440px;border-radius:16px;padding:20px;gap:10px}
