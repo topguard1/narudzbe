@@ -118,7 +118,7 @@ button:disabled{opacity:.55;cursor:wait}
 .ll{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;border-bottom:1px dashed var(--line)}
 .ll a{font-weight:500;word-break:break-all}.ll span{word-break:break-all}
 .olist{border:1px solid var(--line);border-radius:16px;background:var(--card)}
-.ohead,.orow{display:grid;grid-template-columns:88px minmax(140px,1.2fr) minmax(150px,1.5fr) minmax(120px,1.2fr) 40px 125px 74px 74px 96px 118px;gap:10px;align-items:center;padding:10px 14px}
+.ohead,.orow{display:grid;grid-template-columns:82px minmax(105px,1.1fr) minmax(130px,1.5fr) minmax(100px,1.1fr) 34px 96px 66px 66px 62px 83px 106px;gap:10px;align-items:center;padding:10px 14px}
 .ohead{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,58px));z-index:6;background:var(--card);border-bottom:1px solid var(--line);border-radius:16px 16px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mute)}
 .orow{border-bottom:1px solid var(--line);transition:background .2s}
 .orow:hover{background:#f1e6d0}
@@ -249,6 +249,22 @@ dialog {background:#f8fafc;box-shadow:0 20px 70px #0f172a35}
   #gate input {font-size:16px}
 }
 
+/* Status naručivanja i lista za sljedeću narudžbu */
+.chip.unknown{background:#e2eaf5;color:var(--ink)}
+.order-queue{margin:0 0 18px;padding:16px}
+.order-queue h3{margin:0 0 8px}
+.queue-summary{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.queue-group{margin:12px 0 0;font-weight:700;font-size:14px}
+.queue-item{display:flex;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.queue-item input[type=checkbox]{width:20px;height:20px;flex:none;margin:4px 0 0;accent-color:var(--ink)}
+.queue-item .th{width:54px;height:60px;object-fit:contain;flex:none}
+.queue-details{flex:1;min-width:0;overflow-wrap:anywhere}
+.queue-details a{color:var(--ink);font-weight:500}
+.queue-details .mute{font-size:13px}
+.queue-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.queue-actions .btn{white-space:normal}
+.queue-item .btn{white-space:normal;flex:none}
+@media(max-width:560px){.order-queue{padding:12px}.queue-item{flex-wrap:wrap}.queue-item .btn{margin-left:30px}.order-queue .btn{min-height:40px}.queue-actions .btn{flex-grow:1}.oc .chip{min-height:32px}.queue-item .th{width:46px;height:52px}}
 </style>
 </head>
 <body class="locked">
@@ -570,6 +586,10 @@ const num=(n,m)=>`<span class="cnt" data-to="${n}" data-m="${m?1:0}">0</span>`;
 const MN=['Siječanj','Veljača','Ožujak','Travanj','Svibanj','Lipanj','Srpanj','Kolovoz','Rujan','Listopad','Studeni','Prosinac'];
 const mk=d=>d?d.slice(0,7):'';
 const ml=k=>MN[+k.slice(5)-1]+' '+k.slice(0,4);
+const orderedStatus=o=>typeof o.ordered==='boolean'?o.ordered:(o.delivered||String(o.track||'').trim()?true:null);
+const awaitingOrders=()=>S.orders.filter(o=>orderedStatus(o)===false);
+const unknownOrders=()=>S.orders.filter(o=>orderedStatus(o)===null);
+let orderFilter='all';
 const inMon=o=>!mon||(mon==='-'?!o.date:mk(o.date)===mon);
 function monSel(){const ks=[...new Set(S.orders.map(o=>mk(o.date)))].filter(Boolean).sort().reverse();return `<select id="mon"><option value="">Svi mjeseci</option>${ks.map(k=>`<option value="${k}" ${k===mon?'selected':''}>${ml(k)}</option>`).join('')}${S.orders.some(o=>!o.date)?`<option value="-" ${mon==='-'?'selected':''}>Bez datuma</option>`:''}</select>`}
 function sug(){const e=$('#sug'),f=$('#f_customer');if(!e||!f)return;const v=f.value.trim().toLowerCase(),all=[];[...S.orders].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).forEach(o=>{if(!all.includes(o.customer))all.push(o.customer)});const m=all.filter(c=>c.toLowerCase().includes(v)&&c.toLowerCase()!==v).slice(0,8);e.innerHTML=m.length?(v?'':'<span class="mute" style="font-size:12px">Postojeći kupci:</span>')+m.map(c=>`<button class="chip n2" data-act="pick" data-c="${esc(c)}">${esc(c)}</button>`).join(''):''}
@@ -584,6 +604,7 @@ function vProfile(){
  const st=(c,i,l,v,s)=>`<div class="card stat ${c}"><div class="l">${ic(i)}${l}</div><div class="v">${v}</div><div class="s">${s||'&nbsp;'}</div></div>`;
  return `${localBanner()}<h2>Moj profil</h2><div class="grid">
  ${st('','orders','Ukupno narudžbi',num(O.length),sum(o=>o.qty)+' komada')}
+ ${st('','orders','Za sljedeću narudžbu',num(awaitingOrders().reduce((n,o)=>n+(Number(o.qty)||0),0)),'<button class="btn g sm" data-act="show-queue">Otvori listu</button>')}
  ${st('','truck','Poslano (ima broj za praćenje)',num(sent),'od '+O.length+' narudžbi')}
  ${st('','profile','Isporučeno',num(deliv),'od '+O.length+' narudžbi')}
  ${st('g','coin','Naplaćeno od kupaca',num(got,1),O.filter(o=>o.paid).length+' plaćenih narudžbi')}
@@ -594,8 +615,16 @@ function vProfile(){
  <div class="row" style="justify-content:flex-start;margin-top:22px"><button class="btn g sm" data-act="backup">Sigurnosna kopija podataka</button> <button class="btn g sm" data-act="mig">Prijenos starih podataka</button></div>`;
 }
 
+function orderQueue(){
+ const pending=awaitingOrders(),unknown=unknownOrders(),groups=new Map();
+ pending.forEach(o=>{const key=String(o.supplier||'').trim()||'Bez dobavljača';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(o)});
+ const total=pending.reduce((n,o)=>n+(Number(o.qty)||0),0),cost=pending.reduce((n,o)=>n+(has(o.cost)?Number(o.cost)*Number(o.qty):0),0),noCost=pending.filter(o=>!has(o.cost)).length;
+ const item=o=>{const src=(o.imgs||[]).map(pic).find(Boolean),link=/^https?:\/\//i.test(String(o.productUrl||''))?`<a href="${esc(o.productUrl)}" target="_blank" rel="noopener noreferrer">Otvori proizvod ↗</a>`:'';
+ return `<div class="queue-item"><input type="checkbox" class="queue-check" value="${o.id}" aria-label="Odaberi ${esc(o.customer)} ${esc(o.desc)}">${src?`<img class="th" src="${esc(src)}" alt="" data-act="zoom">`:''}<div class="queue-details"><b>${esc(o.desc||o.cat)}</b><div class="mute">${esc(o.customer)} · ${o.qty} kom.</div>${o.pers?`<div>${esc(o.pers)}</div>`:''}<div class="mute">Nabavna: ${has(o.cost)?eur(Number(o.cost)*Number(o.qty)):'nije unesena'}</div>${link}</div><button class="btn g sm" data-act="mark-ordered" data-id="${o.id}">Označi naručeno</button></div>`};
+ return `<section class="card order-queue" id="order-queue"><h3>Za sljedeću narudžbu</h3><div class="queue-summary"><b>${pending.length} stavki · ${total} kom.</b><span>Nabavna: ${eur(cost)}${noCost?' (bez '+noCost+' nepoznatih cijena)':''}</span></div>${pending.length?`${[...groups].map(([k,a])=>`<div class="queue-group">${esc(k)}</div>${a.map(item).join('')}`).join('')}<div class="queue-actions"><button class="btn g sm" data-act="queue-select">Odaberi sve</button><button class="btn sm" data-act="queue-mark">Označi odabrane kao naručene</button></div>`:'<div class="mute">Nema stavki koje čekaju naručivanje.</div>'}${unknown.length?`<div class="queue-actions"><span class="mute">${unknown.length} starih stavki bez statusa.</span><button class="btn g sm" data-act="check-old">Provjeri stare stavke</button></div>`:''}</section>`;
+}
 function vOrders(){
- const rows=S.orders.filter(o=>inMon(o)&&(!q||[o.customer,o.cat,o.desc,o.pers,o.track].join(' ').toLowerCase().includes(q.toLowerCase())));
+ const rows=S.orders.filter(o=>(orderFilter!=='unknown'||orderedStatus(o)===null)&&inMon(o)&&(!q||[o.customer,o.cat,o.desc,o.pers,o.track].join(' ').toLowerCase().includes(q.toLowerCase())));
  const ch=(o,k)=>`<button class="chip ${o[k]?'y':'n'}" data-act="tg" data-id="${o.id}" data-k="${k}">${o[k]?'DA':'NE'}</button>`;
  const dash='<span class="mute">—</span>';
  const tl=(n,v)=>`${eur(v)}${n>1?` × ${n} = <b>${eur(v*n)}</b>`:''}`;
@@ -606,10 +635,11 @@ function vOrders(){
   <div class="oc pers" data-l="Personalizacija">${esc(o.pers)||dash}</div>
   <div class="oc" data-l="Kol.">${o.qty}</div>
   <div class="oc tr" data-l="Praćenje">${esc(o.track)||dash}</div>
+  <div class="oc" data-l="Naručeno"><button class="chip ${orderedStatus(o)===null?'unknown':orderedStatus(o)?'y':'n'}" data-act="toggle-ordered" data-id="${o.id}" title="Promijeni status naručivanja" aria-label="Naručeno: ${orderedStatus(o)===null?'neoznačeno':orderedStatus(o)?'DA':'NE'}">${orderedStatus(o)===null?'?':orderedStatus(o)?'DA':'NE'}</button></div>
   <div class="oc" data-l="Isporučeno">${ch(o,'delivered')}</div><div class="oc" data-l="Plaćeno">${ch(o,'paid')}</div><div class="oc" data-l="Dobavljač plaćen">${ch(o,'spaid')}</div>
   <div class="oc ac"><button class="btn sm" data-act="edit" data-id="${o.id}">Uredi</button><button class="btn g sm" data-act="del" data-id="${o.id}">✕</button></div></div>`};
- return `<h2>Narudžbe</h2><div class="tools"><input id="q" placeholder="Pretraži kupca, dres, broj za praćenje…" value="${esc(q)}">${monSel()}<button class="btn g sm" data-act="autoimg">Poveži iste dresove</button></div>
- <div class="olist"><div class="ohead"><div>Datum</div><div>Kupac</div><div>Proizvod / opis</div><div>Personalizacija</div><div>Kol.</div><div>Praćenje</div><div>Isporučeno</div><div>Plaćeno</div><div>Dobavljač plaćen</div><div></div></div>
+ return `<h2>Narudžbe</h2>${orderQueue()}<div class="tools"><input id="q" placeholder="Pretraži kupca, dres, broj za praćenje…" value="${esc(q)}">${monSel()}${orderFilter==='unknown'?'<button class="btn g sm" data-act="all-orders">Prikaži sve narudžbe</button>':''}<button class="btn g sm" data-act="autoimg">Poveži iste dresove</button></div>
+ <div class="olist"><div class="ohead"><div>Datum</div><div>Kupac</div><div>Proizvod / opis</div><div>Personalizacija</div><div>Kol.</div><div>Praćenje</div><div>Naručeno</div><div>Isporučeno</div><div>Plaćeno</div><div>Dobavljač plaćen</div><div></div></div>
  ${rows.length?rows.map(row).join(''):'<div class="empty">Nema narudžbi.</div>'}</div>`;
 }
 
@@ -675,7 +705,7 @@ function vKatalog(){
 
 let curImgs=[],batch=0;
 function openForm(id,keep){
- const o=id?S.orders.find(x=>x.id===id):Object.assign({cat:CATS[0],desc:'',pers:'',qty:1,price:'',cost:'',customer:'',track:'',date:new Date().toISOString().slice(0,10),delivered:false,paid:false,spaid:false,img:''},keep||{});
+ const o=id?S.orders.find(x=>x.id===id):Object.assign({cat:CATS[0],desc:'',pers:'',qty:1,price:'',cost:'',customer:'',track:'',date:new Date().toISOString().slice(0,10),delivered:false,paid:false,spaid:false,ordered:false,supplier:'',productUrl:'',img:''},keep||{});
  if(!id&&!keep)batch=0;
  curImgs=(o.imgs||[]).filter(pic).map(s=>({src:pic(s),key:s}));
  const d=$('#dlg'),inp=(k,l,t,x)=>`<div class="${x||''}"><label>${l}</label><input id="f_${k}" type="${t||'text'}" ${t==='number'?'step="0.01" min="0"':''} value="${esc(o[k])}"></div>`;
@@ -685,11 +715,11 @@ function openForm(id,keep){
  ${inp('date','Datum narudžbe','date')}${inp('track','Broj za praćenje')}
  <div class="hr">Proizvod</div>
  <div><label>Proizvod</label><select id="f_cat">${CATS.map(c=>`<option ${c===o.cat?'selected':''}>${c}</option>`).join('')}</select></div>
- ${inp('desc','Opis (npr. Como Baturina)')}
+ ${inp('desc','Opis (npr. Como Baturina)')}${inp('supplier','Dobavljač (neobavezno)')}${inp('productUrl','Link proizvoda (neobavezno)','url')}
  <div class="w"><label>Slike dresova (možeš dodati više odjednom)</label><input id="f_img" type="file" accept="image/*" multiple><label style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="f_bg" checked style="width:auto">Pokušaj ukloniti pozadinu</label><div id="pv" class="prev"></div></div>
  <div class="w"><label>Personalizacija (veličina - ime na leđima - broj)</label><textarea id="f_pers" rows="2" placeholder="npr. L - MODRIĆ 10">${esc(o.pers)}</textarea></div>
  ${inp('qty','Količina','number')}${inp('price','Dogovorena cijena (po komadu, €)','number')}${inp('cost','Nabavna cijena (po komadu, €)','number')}
- <div></div>${yn('delivered','Isporučeno')}${yn('paid','Kupac platio')}${yn('spaid','Dobavljač plaćen')}</div>
+ <div><label>Naručeno</label><select id="f_ordered">${orderedStatus(o)===null?'<option value="" selected>Neoznačeno</option>':''}<option value="0" ${orderedStatus(o)===false?'selected':''}>NE</option><option value="1" ${orderedStatus(o)===true?'selected':''}>DA</option></select></div>${yn('delivered','Isporučeno')}${yn('paid','Kupac platio')}${yn('spaid','Dobavljač plaćen')}</div>
  <div class="row"><button class="btn g" data-act="close">${batch?'Završi':'Odustani'}</button>${id?'':'<button class="btn g" data-act="savenext">Spremi i dodaj sljedeći dres</button>'}<button class="btn" data-act="saveo" data-id="${id||''}">Spremi</button></div>`;
  pv();sug();if(!d.open)d.showModal();
 }
@@ -719,7 +749,8 @@ function readImg(file){return new Promise(res=>{const r=new FileReader();r.onloa
 function saveOrder(id,next){
  const g=k=>$('#f_'+k).value.trim();
  if(!g('customer')){$('#f_customer').focus();return}
- const o={id:id||Date.now(),customer:g('customer'),cat:g('cat'),desc:g('desc'),imgs:curImgs.map(m=>m.key||pkey(m.src)).filter(Boolean),pers:g('pers'),qty:Math.max(1,+g('qty')||1),price:+g('price')||0,cost:g('cost')===''?'':+g('cost'),track:g('track'),date:g('date'),delivered:g('delivered')==='1',paid:g('paid')==='1',spaid:g('spaid')==='1'};
+ const o={...(id?S.orders.find(x=>x.id===id):{}),id:id||Date.now(),customer:g('customer'),cat:g('cat'),desc:g('desc'),imgs:curImgs.map(m=>m.key||pkey(m.src)).filter(Boolean),pers:g('pers'),qty:Math.max(1,+g('qty')||1),price:+g('price')||0,cost:g('cost')===''?'':+g('cost'),track:g('track'),date:g('date'),delivered:g('delivered')==='1',paid:g('paid')==='1',spaid:g('spaid')==='1',supplier:g('supplier'),productUrl:g('productUrl'),ordered:g('ordered')===''?null:g('ordered')==='1'};
+ if(o.ordered===null)delete o.ordered;
  if(id)S.orders[S.orders.findIndex(x=>x.id===id)]=o;else S.orders.push(o);autoImg();gc();
  save();
  if(next){batch++;render(1);openForm(0,{customer:o.customer,date:o.date,track:o.track,delivered:o.delivered,paid:o.paid,spaid:o.spaid,price:o.price,cost:o.cost});setTimeout(()=>$('#f_desc').focus(),50)}
@@ -728,7 +759,7 @@ function saveOrder(id,next){
 document.addEventListener('click',e=>{
  const bb=$('#bub');if(bb&&!e.target.closest('#bub,.inf'))bb.classList.remove('show');if(!e.target.closest('.opop,.sup'))document.querySelectorAll('.opop.show').forEach(x=>x.classList.remove('show'));const t=e.target.closest('[data-v],[data-act]');if(!t)return;
  const a=t.dataset.act,id=+t.dataset.id;
- if(t.dataset.v){e.preventDefault();view=t.dataset.v;if(view!=='orders')q='';render();return}
+ if(t.dataset.v){e.preventDefault();view=t.dataset.v;orderFilter='all';if(view!=='orders')q='';render();return}
  if(a==='new')openForm();
  else if(a==='edit')openForm(id);
  else if(a==='close'){batch=0;$('#dlg').close()}
@@ -755,6 +786,12 @@ document.addEventListener('click',e=>{
  else if(a==='imgtg'){const m=curImgs[+t.dataset.i];[m.src,m.alt]=[m.alt,m.src];pv()}
  else if(a==='zoom'){$('#dlg').innerHTML=`<img src="${t.src}" alt="" style="width:100%;border-radius:12px;background:#fffaf0"><div class="row"><button class="btn" data-act="close">Zatvori</button></div>`;$('#dlg').showModal()}
  else if(a==='del'){if(t.dataset.c){S.orders=S.orders.filter(o=>o.id!==id);gc();save();render(1)}else{t.dataset.c=1;t.textContent='Sigurno?';setTimeout(()=>{t.dataset.c='';t.textContent='✕'},2500)}}
+ else if(a==='toggle-ordered'||a==='mark-ordered'){const o=S.orders.find(o=>o.id===id);if(!o)return;o.ordered=a==='mark-ordered'||orderedStatus(o)===false;save();render(1)}
+ else if(a==='queue-select'){const boxes=[...document.querySelectorAll('.queue-check')],all=boxes.every(b=>b.checked);boxes.forEach(b=>b.checked=!all)}
+ else if(a==='queue-mark'){const ids=new Set([...document.querySelectorAll('.queue-check:checked')].map(b=>Number(b.value)));if(!ids.size)return toast('Prvo odaberi stavke.');awaitingOrders().forEach(o=>{if(ids.has(o.id))o.ordered=true});save();render(1);toast('Odabrane stavke označene su kao naručene.')}
+ else if(a==='show-queue'){view='orders';q='';mon='';orderFilter='all';render(1);$('#order-queue').scrollIntoView({block:'start'})}
+ else if(a==='check-old'){orderFilter='unknown';q='';mon='';render(1);$('.olist').scrollIntoView({block:'start'})}
+ else if(a==='all-orders'){orderFilter='all';render(1)}
  else if(a==='tg'){const o=S.orders.find(o=>o.id===id);o[t.dataset.k]=!o[t.dataset.k];save();render(1)}
  else if(a==='filt'){q=t.dataset.k;view='orders';render()}
  else if(a==='addlink')addLinks();
